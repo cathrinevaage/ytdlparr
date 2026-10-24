@@ -1,4 +1,4 @@
-FROM alpine:3.20
+FROM alpine:3.24
 
 # yt-dlp's extractors break and get fixed upstream constantly, so the
 # version is a build argument: the rebuild workflow passes the latest
