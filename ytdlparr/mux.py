@@ -26,6 +26,8 @@ def arguments(ffmpeg, video, audio, subtitles, output, thumbnail=None):
     command += [
         "-map_metadata", "0", "-map_chapters", "0",
         "-c:v", "copy", "-c:a", "copy", "-c:s", "srt",
+        # The source can call its video English, whatever it is.
+        "-metadata:s:v:0", "language=und",
     ]
 
     for position, track in enumerate(audio):
