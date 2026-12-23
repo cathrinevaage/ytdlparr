@@ -68,7 +68,8 @@ DEFAULTS = {
         },
     },
     "notifications": {
-        "apprise_urls": [],
+        "connections": [],     # from the web UI
+        "apprise_urls": [],    # these two from the file
         "on": ["job_failed", "low_space", "queue_paused"],
     },
 }

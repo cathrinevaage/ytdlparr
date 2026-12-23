@@ -9,6 +9,7 @@ from ytdlparr.config import DEFAULTS, merge
 from ytdlparr.jobs import JobStore
 from ytdlparr.notify import Notifier
 from ytdlparr.pipeline import Pipeline
+from ytdlparr.settings import Settings
 from ytdlparr.worker import Worker
 
 NZB_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
@@ -38,11 +39,12 @@ class Harness:
             "categories": {"tv": {"dir": "tv"}},
             "notifications": {"apprise_urls": [], "on": []},
         }, overrides))
+        self.settings = Settings(root / "settings.json", self.config)
         self.store = JobStore(self.config["paths"]["state"], 200)
         self.pipeline = Pipeline(self.config, self.store)
-        self.notifier = Notifier([], [])
+        self.notifier = Notifier(self.config["notifications"])
         self.worker = Worker(self.config, self.store, self.pipeline, self.notifier)
-        self.app = create_app(self.config, self.store, self.pipeline, self.worker)
+        self.app = create_app(self.config, self.store, self.pipeline, self.worker, self.settings)
         self.client = self.app.test_client()
 
     def close(self):

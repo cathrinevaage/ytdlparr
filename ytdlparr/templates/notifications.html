@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block main %}
+<h1>Notifications</h1>
+{% if problem %}<p class="note bad" role="alert">{{ problem }}</p>{% endif %}
+{% if message %}<p class="note good" role="status">{{ message }}</p>{% endif %}
+<p>Each connection sends its own events to one tag in Apprise. Use two to keep urgent events apart from the rest.</p>
+{% for connection in section.connections %}
+<section class="panel">
+  <h2><a href="{{ url_for('web.connection', connection_id=connection.id) }}">{{ connection.name }}</a></h2>
+  <p class="hint">Tag: {{ connection.tag }}</p>
+  <ul>
+    {% for event, label in events.items() if event in connection.on %}<li>{{ label }}</li>{% else %}<li>No events chosen</li>{% endfor %}
+  </ul>
+  {% if undelivered[connection.id] %}<p class="bad">The last message was not delivered: {{ undelivered[connection.id] }}</p>{% endif %}
+</section>
+{% else %}
+<p class="hint">There are none yet, so nothing is sent.</p>
+{% endfor %}
+<p><a href="{{ url_for('web.connection', connection_id='new') }}">Add connection</a></p>
+{% if "outage_hours" in section %}
+<form method="post">
+  <div class="field">
+    <label for="outage_hours">Hours NRK or TMDB can fail before it counts as an outage</label>
+    <input id="outage_hours" name="outage_hours" type="number" min="1" value="{{ section.outage_hours }}">
+  </div>
+  <button class="main">Save</button>
+</form>
+{% endif %}
+{% endblock %}

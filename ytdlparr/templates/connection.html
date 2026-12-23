@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ "Add connection" if is_new else values.name }}{% endblock %}
+{% macro field(id, label, hint="", type="text", autocomplete="off") %}
+<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <input id="{{ id }}" name="{{ id }}" type="{{ type }}" value="{{ values[id] or '' }}" autocomplete="{{ autocomplete }}"{% if hint %} aria-describedby="{{ id }}-hint"{% endif %}>
+  {% if hint %}<p class="hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% block main %}
+<h1>{{ "Add connection" if is_new else "Edit connection" }}</h1>
+{% for problem in problems %}<p class="note bad" role="alert">{{ problem }}</p>{% endfor %}
+{% if message %}<p class="note good" role="status">{{ message }}</p>{% endif %}
+<form method="post">
+  {{ field("name", "Name") }}
+  {{ field("tag", "Tag", "Which of the channels in Apprise to send to.") }}
+  {{ field("apprise_url", "Apprise server", "For example http://apprise:9122") }}
+  {{ field("apprise_key", "Configuration key") }}
+  {{ field("apprise_user", "Username") }}
+  {{ field("apprise_password", "Password", "One is saved. Leave empty to keep it." if has_password else "", "password", "new-password") }}
+  <fieldset>
+    <legend>Send a message when</legend>
+    {% for event, label in events.items() %}
+    <label class="check"><input type="checkbox" name="on" value="{{ event }}"{% if event in values.on %} checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </fieldset>
+  <button class="main" name="action" value="save">Save</button>
+  <button name="action" value="test">Send test</button>
+  {% if not is_new %}<button class="bad" name="action" value="delete">Delete</button>{% endif %}
+</form>
+{% endblock %}

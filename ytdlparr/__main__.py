@@ -10,10 +10,11 @@ from .fetcher import write_ffmpeg_wrappers
 from .jobs import JobStore
 from .notify import Notifier
 from .pipeline import Pipeline
+from .settings import Settings
 from .worker import Worker
 
 
-def build(config):
+def build(config, settings):
     store = JobStore(config["paths"]["state"], config["history"]["keep_jobs"])
     ffmpeg_dir = write_ffmpeg_wrappers(
         Path(config["paths"]["state"]).parent / "ffmpeg-wrappers",
@@ -21,13 +22,10 @@ def build(config):
         config["limits"]["ionice"],
     )
     pipeline = Pipeline(config, store, ffmpeg_dir)
-    notifier = Notifier(
-        config["notifications"]["apprise_urls"],
-        config["notifications"]["on"],
-    )
+    notifier = Notifier(config["notifications"])
     worker = Worker(config, store, pipeline, notifier)
 
-    return create_app(config, store, pipeline, worker), worker
+    return create_app(config, store, pipeline, worker, settings), worker
 
 
 def main():
@@ -35,8 +33,10 @@ def main():
         level=os.environ.get("LOG_LEVEL", "INFO"),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    config = load(os.environ.get("YTDLPARR_CONFIG", "config.yml"))
-    app, worker = build(config)
+    path = Path(os.environ.get("YTDLPARR_CONFIG", "config.yml"))
+    config = load(path)
+    settings = Settings(path.with_name("settings.json"), config)
+    app, worker = build(config, settings)
     worker.start()
 
     try:

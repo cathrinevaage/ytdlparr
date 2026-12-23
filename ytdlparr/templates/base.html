@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · {{ name }}</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f7, #17191d);
+  --panel: light-dark(#ffffff, #212429);
+  --line: light-dark(#d5d8de, #383c44);
+  --text: light-dark(#1d2025, #e6e8ec);
+  --quiet: light-dark(#5b616c, #a0a6b1);
+  --accent: light-dark(#1f5fbf, #7fb0f5);
+  --on-accent: light-dark(#ffffff, #10151d);
+  --bad: light-dark(#a4262c, #f59a9e);
+  --good: light-dark(#1c6b3c, #84d3a2);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 1.5rem; padding: .75rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+header strong { font-size: 1.1rem; }
+header a { color: var(--accent); }
+header form { margin-left: auto; }
+main { max-width: 40rem; margin: 2rem auto; padding: 0 1.25rem; }
+.panel { margin: 0 0 1rem; padding: .9rem 1.1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.panel p, .panel ul { margin: .3rem 0 0; }
+.panel ul { padding-left: 1.2rem; }
+main a { color: var(--accent); }
+h2 { font-size: 1.1rem; margin: 0; }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+label, legend { display: block; font-weight: 600; }
+.field { margin-bottom: 1.1rem; }
+.hint { margin: .2rem 0 0; color: var(--quiet); font-size: .9rem; }
+input:not([type=checkbox]) { width: 100%; margin-top: .25rem; padding: .5rem .6rem; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+input[type=number] { width: 6rem; }
+fieldset { margin: 0 0 1.1rem; padding: 0; border: 0; }
+legend { padding: 0; }
+.check { display: flex; gap: .6rem; align-items: center; margin-top: .4rem; font-weight: 400; }
+button { padding: .5rem 1rem; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+button.main { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { margin: 0 0 1rem; padding: .6rem .8rem; background: var(--panel); border: 1px solid currentColor; border-radius: 6px; }
+.bad { color: var(--bad); }
+.good { color: var(--good); }
+</style>
+</head>
+<body>
+{% block header %}
+<header>
+  <strong>{{ name }}</strong>
+  <a href="{{ url_for('web.notifications') }}">Notifications</a>
+  <form method="post" action="{{ url_for('web.logout') }}"><button>Log out</button></form>
+</header>
+{% endblock %}
+<main>{% block main %}{% endblock %}</main>
+</body>
+</html>

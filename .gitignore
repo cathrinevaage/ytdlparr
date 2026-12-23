@@ -4,5 +4,6 @@ __pycache__/
 *.egg-info/
 
 config.yml
+settings.json
 jobs.json
 .DS_Store

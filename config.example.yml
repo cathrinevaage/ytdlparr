@@ -65,6 +65,6 @@ categories:
   movies:
     dir: movies
 
-notifications:
-  apprise_urls: []
+notifications:                        # an Apprise server is set in the web UI
+  apprise_urls: []                    # other Apprise targets, and their events
   on: [job_failed, low_space, queue_paused]

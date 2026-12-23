@@ -6,15 +6,16 @@ from urllib.request import Request, urlopen
 
 from flask import Flask, jsonify, request
 
-from . import jobs, sab
+from . import jobs, sab, web
 from .categories import advertised
 from .nzb import NotAJobSpec, extract_spec
 
 log = logging.getLogger(__name__)
 
 
-def create_app(config, store, pipeline, worker):
+def create_app(config, store, pipeline, worker, settings):
     app = Flask(__name__)
+    web.register(app, settings, worker.notifier)
     categories = config["categories"]
 
     def authorised():

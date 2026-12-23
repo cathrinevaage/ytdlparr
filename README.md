@@ -186,10 +186,21 @@ queue.
 | `cleanup` | globs swept from the finished folder |
 | `permissions.chmod` / `chown` | empty means don't force |
 | `cookies` | `host: /path/to/cookies.txt`, per site |
-| `notifications.apprise_urls` / `on` | Apprise targets and which events |
+| `notifications.*` | set in the [web UI](#web-ui): any number of connections, each to one tag on an Apprise server, with its own events: a download fails for good, low disk space, a paused queue. `apprise_urls` and `on`, only in the file, send to other Apprise targets as well |
 
 Cookies live on the client keyed by host, never in the spec: one place
 to refresh, and the indexer never touches a secret.
+
+### Web UI
+
+`http://<host>:9120` asks you to create a login on the first visit.
+Do that right after installing: until then, whoever gets there first can.
+So far it has the notification settings.
+
+What you save there goes in `settings.json` beside the config file, takes
+effect at once, and wins over both the config file and the environment.
+To choose a new login, set `login` to `null` in that file and restart.
+Sonarr, Radarr and Prowlarr use the API key and not this login.
 
 ### Environment overrides
 
