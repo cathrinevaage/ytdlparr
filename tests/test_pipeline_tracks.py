@@ -69,14 +69,17 @@ class FakeYtDlp:
 
 
 class FakeFfmpeg:
-    """Records commands; a mux writes its output, a subtitle fetch its SRT."""
+    """Records commands; a mux writes its output, a subtitle fetch its
+    SRT - an empty one for a source in textless, as ffmpeg does."""
 
-    def __init__(self):
+    def __init__(self, textless=()):
+        self.textless = set(textless)
         self.commands = []
 
     def __call__(self, command, timeout):
         self.commands.append(command)
-        Path(command[-1]).write_text("out")
+        empty = self.textless.intersection(command)
+        Path(command[-1]).write_text("" if empty else "out")
 
 
 class TracksModeTest(unittest.TestCase):
@@ -94,9 +97,9 @@ class TracksModeTest(unittest.TestCase):
         job = self.harness.store.get(response.json["nzo_ids"][0])
         return self.harness.store.update(job.id, state=jobs.DOWNLOADING)
 
-    def run_job(self, spec, missing=()):
+    def run_job(self, spec, missing=(), textless=()):
         job = self.queue(spec)
-        ytdlp, ffmpeg = FakeYtDlp(missing), FakeFfmpeg()
+        ytdlp, ffmpeg = FakeYtDlp(missing), FakeFfmpeg(textless)
 
         with patch("ytdlparr.fetcher.run", ytdlp), patch.object(self.harness.pipeline, "run_ffmpeg", ffmpeg):
             self.harness.pipeline.download(job)
@@ -134,6 +137,15 @@ class TracksModeTest(unittest.TestCase):
         self.assertEqual(maps, ["0:v:0", "1:a:0", "2:s:0", "3:s:0"])
         self.assertIn("title=Stereo", " ".join(mux))
         self.assertNotIn("title=5.1", " ".join(mux))
+
+    def test_a_subtitle_without_text_is_left_out(self):
+        """NRK lists such a file for FBUA61001682."""
+        job, _, ffmpeg = self.run_job(SPEC, textless={"https://cdn/s0.m3u8"})
+        mux = [c for c in ffmpeg.commands if c[-1].endswith(".mkv")][0]
+
+        self.assertEqual(job.state, jobs.WAITING_TO_MOVE, job.fail_message)
+        self.assertNotIn("title=Full", mux)
+        self.assertIn("title=Forced", mux)
 
     def test_a_required_track_that_matches_nothing_fails_the_attempt(self):
         job, _, ffmpeg = self.run_job(SPEC, missing={"bestaudio[channels=2]"})

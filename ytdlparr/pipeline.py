@@ -175,7 +175,7 @@ class Pipeline:
                 return
 
             if path is None:
-                log.info("%s: %s %d skipped (optional, nothing matched)", name, track.kind, track.index)
+                log.info("%s: %s %d skipped, nothing to add", name, track.kind, track.index)
                 continue
 
             track.path = str(path)
@@ -214,7 +214,7 @@ class Pipeline:
 
     def fetch_track(self, track, name, options, work_dir, on_progress):
         """One track to one file. Returns its path, or None when an
-        optional track matched nothing."""
+        optional track matched nothing or a subtitle has no text."""
         if track.kind == "subtitle" and track.direct_url:
             return self.fetch_subtitle_url(track, name, work_dir)
 
@@ -242,7 +242,9 @@ class Pipeline:
         return found
 
     def fetch_subtitle_url(self, track, name, work_dir):
-        """A subtitle playlist or file, through ffmpeg, to SRT."""
+        """A subtitle playlist or file, through ffmpeg, to SRT. None
+        when it has no text: ffmpeg then writes an empty file and
+        reports success, but cannot read that file back to mux it."""
         output = Path(work_dir) / f"{name}.{track.stem()}.srt"
         command = [
             str(self.ffmpeg()), "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
@@ -257,7 +259,7 @@ class Pipeline:
 
             raise
 
-        return output
+        return output if output.stat().st_size else None
 
     def mux_tracks(self, fetched, name, options, work_dir):
         video = next((t for t in fetched if t.kind == "video"), None)
