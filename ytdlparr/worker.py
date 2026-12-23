@@ -26,6 +26,7 @@ class Worker:
         self.stopping = threading.Event()
         self.paused = False
         self.pause_reason = ""
+        self.low_on_space = set()
         self.threads = []
 
     # -- lifecycle -----------------------------------------------------
@@ -90,12 +91,19 @@ class Worker:
         minimum = parse_size(self.config["disk"][f"min_free_{which}"])
 
         if has_room(path, minimum):
+            self.low_on_space.discard(which)
             return True
 
         message = f"less than {self.config['disk'][f'min_free_{which}']} free on {path}"
-        self.notifier.send(notify.LOW_SPACE, "Low disk space", message)
+        pauses = self.config["disk"]["on_low_space"] == "pause"
 
-        if self.config["disk"]["on_low_space"] == "pause":
+        # A job that waits for room is looked at every second.
+        if not pauses or which not in self.low_on_space:
+            self.notifier.send(notify.LOW_SPACE, "Low disk space", message)
+
+        self.low_on_space.add(which)
+
+        if pauses:
             self.pause(message)
         else:
             self.store.update(
@@ -180,6 +188,9 @@ class Worker:
                 finished=time.time(),
             )
 
+        self.report_failure(job)
+
+    def report_failure(self, job):
         refreshed = self.store.get(job.id)
 
         if refreshed is not None and refreshed.state == jobs.FAILED:
@@ -199,7 +210,17 @@ class Worker:
             return False
 
         log.info("moving %s", job.name)
-        self.pipeline.move(job)
+
+        try:
+            self.pipeline.move(job)
+        except Exception as error:  # a bug, not a full disk
+            log.exception("%s crashed while moving", job.name)
+            self.store.update(
+                job.id, state=jobs.FAILED, fail_message=f"internal error: {error}",
+                finished=time.time(),
+            )
+
+        self.report_failure(job)
 
         return True
 

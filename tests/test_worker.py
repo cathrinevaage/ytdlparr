@@ -1,3 +1,4 @@
+import logging
 import unittest
 from datetime import datetime
 from unittest.mock import patch
@@ -75,6 +76,52 @@ class GateTest(unittest.TestCase):
 
         self.assertEqual(a.state, jobs.QUEUED)
         self.assertEqual(b.state, jobs.WAITING_TO_MOVE)
+
+
+class FailedMoveTest(unittest.TestCase):
+    def setUp(self):
+        logging.disable(logging.ERROR)
+        self.addCleanup(logging.disable, logging.NOTSET)
+
+    def test_a_failed_move_is_reported(self):
+        for failure in (OSError("disk is gone"), ValueError("a bug")):
+            with self.subTest(failure=failure):
+                harness = Harness()
+                self.addCleanup(harness.close)
+                harness.addfile()
+                [job] = harness.store.active()
+                harness.store.update(job.id, state=jobs.WAITING_TO_MOVE)
+
+                with (
+                    patch.object(harness.notifier, "send") as send,
+                    patch.object(harness.worker, "move_allowed", return_value=True),
+                    patch.object(harness.pipeline, "destination") as destination,
+                ):
+                    destination.return_value.mkdir.side_effect = failure
+                    harness.worker.move_tick()
+
+                self.assertEqual(harness.store.get(job.id).state, jobs.FAILED)
+                self.assertIn(str(failure), send.call_args.args[2])
+
+
+class LowSpaceTest(unittest.TestCase):
+    def test_a_job_waiting_for_room_is_reported_once_each_time_it_runs_out(self):
+        harness = Harness(disk={"on_low_space": "pause"})
+        self.addCleanup(harness.close)
+        harness.addfile()
+        [job] = harness.store.active()
+        harness.store.update(job.id, state=jobs.WAITING_TO_MOVE)
+
+        with (
+            patch.object(harness.notifier, "send") as send,
+            patch("ytdlparr.worker.has_room") as has_room,
+        ):
+            for room in (False, False, True, False):
+                has_room.return_value = room
+                harness.worker.room_for("complete", job)
+
+        events = [call.args[0] for call in send.call_args_list]
+        self.assertEqual(events.count("low_space"), 2)
 
 
 class GuardTest(unittest.TestCase):
