@@ -1,0 +1,28 @@
+<div class="row">
+  {% if worker.paused %}
+  <p class="bad">Paused: {{ worker.pause_reason }}</p>
+  <form method="post" action="{{ url_for('web.resume') }}"><button id="resume" class="main">Resume</button></form>
+  {% else %}
+  <p class="hint">{{ rows|length }} {{ "job" if rows|length == 1 else "jobs" }}</p>
+  <form method="post" action="{{ url_for('web.pause') }}"><button id="pause">Pause</button></form>
+  {% endif %}
+</div>
+{% for row in rows %}
+{% set job = row.job %}
+<section class="panel">
+  <div class="row">
+    <h2>{{ job.name }}</h2>
+    {% if row.can_cancel %}
+    <form method="post" action="{{ url_for('web.cancel', job_id=job.id) }}" data-confirm="Cancel {{ job.name }} and delete what is downloaded?"><button id="cancel-{{ job.id }}" class="bad" aria-label="Cancel {{ job.name }}">Cancel</button></form>
+    {% endif %}
+  </div>
+  <p>{{ row.status }}</p>
+  {% if row.percent is not none and job.state == "downloading" %}
+  <progress max="100" value="{{ row.percent|round(1) }}" aria-label="Progress">{{ row.percent|round }} %</progress>
+  <p class="hint">{{ row.percent|round|int }} % · {{ job.bytes_done|size }} of {{ job.bytes_total|size }}{% if job.speed %} · {{ job.speed|size }}/s{% endif %}{% if job.eta %} · {{ job.eta|duration }} left{% endif %}</p>
+  {% endif %}
+  {% if job.attempts %}<p class="bad">Failed {{ job.attempts }} {{ "time" if job.attempts == 1 else "times" }}. Last error: {{ job.fail_message }}</p>{% endif %}
+</section>
+{% else %}
+<p>The queue is empty.</p>
+{% endfor %}

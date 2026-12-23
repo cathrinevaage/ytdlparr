@@ -1,0 +1,15 @@
+{# Inputs that look the same on every settings page. #}
+{% macro text(id, label, value, hint="", type="text", short=False, min=None) %}
+<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <input id="{{ id }}" name="{{ id }}" type="{{ type }}" value="{{ value }}" autocomplete="{{ 'new-password' if type == 'password' else 'off' }}"{% if short %} class="short"{% endif %}{% if min is not none %} min="{{ min }}"{% endif %}{% if hint %} aria-describedby="{{ id }}-hint"{% endif %}>
+  {% if hint %}<p class="hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% macro check(name, label, checked, value="1") %}
+<label class="check"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}> {{ label }}</label>
+{% endmacro %}
+{% macro notes(problems, message) %}
+{% for problem in problems %}<p class="note bad" role="alert">{{ problem }}</p>{% endfor %}
+{% if message %}<p class="note good" role="status">{{ message }}</p>{% endif %}
+{% endmacro %}

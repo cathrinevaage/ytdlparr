@@ -424,6 +424,14 @@ class Pipeline:
         """Flag a running download; the progress hook aborts it."""
         self.cancelled.add(job_id)
 
+    def drop(self, job, delete_files=True):
+        """Remove an active job. A running download notices the flag and
+        discards itself."""
+        self.cancel(job.id)
+
+        if job.state != jobs.DOWNLOADING:
+            self.discard(job, delete_files)
+
     def discard(self, job, delete_files=True):
         self.cancelled.discard(job.id)
 

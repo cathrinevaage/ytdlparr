@@ -23,12 +23,24 @@ header { display: flex; align-items: center; gap: 1.5rem; padding: .75rem 1.25re
 header strong { font-size: 1.1rem; }
 header a { color: var(--accent); }
 header form { margin-left: auto; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+nav a[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
 main { max-width: 40rem; margin: 2rem auto; padding: 0 1.25rem; }
 .panel { margin: 0 0 1rem; padding: .9rem 1.1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .panel p, .panel ul { margin: .3rem 0 0; }
 .panel ul { padding-left: 1.2rem; }
 main a { color: var(--accent); }
-h2 { font-size: 1.1rem; margin: 0; }
+h2, h3 { font-size: 1.1rem; margin: 0; overflow-wrap: anywhere; }
+h2.group { font-size: 1.25rem; margin: 2rem 0 .75rem; }
+main.wide { max-width: 64rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.row form, .row .end { margin-left: auto; }
+.row + .panel, .windows, .panel .row + .row { margin-top: .75rem; }
+fieldset + fieldset, .hint + fieldset { margin-top: 1.5rem; }
+.panel h2 { overflow-wrap: anywhere; }
+progress { width: 100%; height: .6rem; margin-top: .5rem; accent-color: var(--accent); }
+select { padding: .5rem .6rem; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-top: .25rem; }
+input.short:not([type=checkbox]) { width: 9rem; }
 h1 { font-size: 1.5rem; margin: 0 0 1rem; }
 label, legend { display: block; font-weight: 600; }
 .field { margin-bottom: 1.1rem; }
@@ -50,10 +62,14 @@ button.main { color: var(--on-accent); background: var(--accent); border-color: 
 {% block header %}
 <header>
   <strong>{{ name }}</strong>
-  <a href="{{ url_for('web.notifications') }}">Notifications</a>
+  <nav>
+    {% for endpoint, label in menu %}
+    <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
   <form method="post" action="{{ url_for('web.logout') }}"><button>Log out</button></form>
 </header>
 {% endblock %}
-<main>{% block main %}{% endblock %}</main>
+<main class="{% block width %}{% endblock %}">{% block main %}{% endblock %}</main>
 </body>
 </html>

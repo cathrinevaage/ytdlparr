@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 
 from flask import Flask, jsonify, request
 
-from . import jobs, sab, web
+from . import jobs, pages, sab, web
 from .categories import advertised
 from .nzb import NotAJobSpec, extract_spec
 
@@ -15,7 +15,10 @@ log = logging.getLogger(__name__)
 
 def create_app(config, store, pipeline, worker, settings):
     app = Flask(__name__)
-    web.register(app, settings, worker.notifier)
+    web.register(
+        app, settings, worker.notifier, pages.MENU,
+        pages.build(settings, store, pipeline, worker),
+    )
     categories = config["categories"]
 
     def authorised():
@@ -107,7 +110,7 @@ def create_app(config, store, pipeline, worker, settings):
         if request.values.get("name") == "delete":
             return remove(from_history=True)
 
-        finished = store.finished()
+        finished = [job for job in store.finished() if not job.dismissed]
         category = request.values.get("category")
 
         if category:
@@ -135,12 +138,9 @@ def create_app(config, store, pipeline, worker, settings):
                 continue
 
             if job.is_active():
-                pipeline.cancel(job_id)
-
-                if job.state != jobs.DOWNLOADING:
-                    pipeline.discard(job, delete_files)
+                pipeline.drop(job, delete_files)
             else:
-                store.remove(job_id)
+                store.update(job_id, dismissed=True)
 
         return {"status": True, "nzo_ids": ids}
 

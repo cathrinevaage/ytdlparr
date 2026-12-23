@@ -14,7 +14,9 @@ from .notify import EVENTS, test
 NAME = __package__
 
 
-def register(app, settings, notifier):
+def register(app, settings, notifier, menu, add_pages):
+    """menu is [(endpoint, label)], the first being where you land;
+    add_pages puts the app's own pages behind the login."""
     app.secret_key = settings.secret
     app.config.update(
         # Cookies ignore the port, and the apps can share a host.
@@ -26,7 +28,7 @@ def register(app, settings, notifier):
 
     @pages.context_processor
     def shared():
-        return {"name": NAME}
+        return {"name": NAME, "menu": menu}
 
     @pages.before_request
     def guard():
@@ -42,20 +44,19 @@ def register(app, settings, notifier):
             page = "web.register"
         elif session.get("login") != settings.login["id"]:
             page = "web.login"
+        elif request.endpoint in ("web.register", "web.login"):
+            page = menu[0][0]
         else:
-            page = None
-
-        if page is None or request.endpoint == page:
             return None
 
-        return redirect(url_for(page))
+        return None if request.endpoint == page else redirect(url_for(page))
 
     def enter():
         session.clear()
         session.permanent = True
         session["login"] = settings.login["id"]
 
-        return redirect(url_for("web.notifications"))
+        return home()
 
     # A page of its own, with its own field names: password managers then
     # offer a new password, and not the ones they have.
@@ -100,7 +101,7 @@ def register(app, settings, notifier):
 
     @pages.get("/")
     def home():
-        return redirect(url_for("web.notifications"))
+        return redirect(url_for(menu[0][0]))
 
     @pages.route("/settings/notifications", methods=["GET", "POST"])
     def notifications():
@@ -168,6 +169,7 @@ def register(app, settings, notifier):
     def save_connections(connections):
         settings.save("notifications", {"connections": connections})
 
+    add_pages(pages)
     app.register_blueprint(pages)
 
 

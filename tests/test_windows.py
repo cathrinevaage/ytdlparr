@@ -5,7 +5,7 @@ import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from ytdlparr.windows import is_open
+from ytdlparr.windows import is_open, next_opening
 
 ZONE = "Europe/Berlin"
 WEEKDAY_EVENINGS = [
@@ -40,6 +40,24 @@ class WindowTest(unittest.TestCase):
         always = [{"days": ["wed"], "from": "00:00", "to": "24:00"}]
 
         self.assertTrue(is_open(always, ZONE, local(2026, 9, 23, 23, 59)))
+
+    def test_a_window_past_midnight_belongs_to_the_day_it_starts_on(self):
+        nights = [{"days": ["wed"], "from": "22:00", "to": "06:00"}]
+
+        for moment, expected in {
+            local(2026, 9, 23, 22): True, local(2026, 9, 24, 5, 59): True,
+            local(2026, 9, 24, 6): False, local(2026, 9, 23, 5): False,
+            local(2026, 9, 24, 22): False,
+        }.items():
+            self.assertEqual(is_open(nights, ZONE, moment), expected, moment)
+
+    def test_the_next_opening_can_be_next_week(self):
+        wednesdays = [{"days": ["wed"], "from": "09:00", "to": "10:00"}]
+
+        self.assertEqual(
+            next_opening(wednesdays, ZONE, local(2026, 9, 23, 9)),
+            local(2026, 9, 30, 9),
+        )
 
     def test_no_windows_means_always_open(self):
         self.assertTrue(is_open([], ZONE, local(2026, 9, 23, 3)))

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "fields.html" as fields %}
+{% block title %}Settings{% endblock %}
+{% macro window(which, number, row) %}
+<div class="panel window">
+  <div class="row">
+    {% for day in days %}{{ fields.check(which ~ "-" ~ number ~ "-day", day|capitalize, day in row.get("days", days), day) }}{% endfor %}
+  </div>
+  <div class="row">
+    <label>From <input class="short" type="time" name="{{ which }}-{{ number }}-from" value="{{ row.from }}" required></label>
+    <label>To <input class="short" type="time" name="{{ which }}-{{ number }}-to" value="{{ row.to|replace('24:00', '00:00') }}" required></label>
+    <button type="button" class="end remove">Remove</button>
+  </div>
+</div>
+{% endmacro %}
+{% block main %}
+<h1>Settings</h1>
+{{ fields.notes(problems, message) }}
+<form method="post">
+  <h2 class="group">Downloads</h2>
+  {{ fields.text("max_concurrent", "Downloads at once", values.limits.max_concurrent, type="number", min=1) }}
+  {{ fields.text("rate_limit", "Speed limit for each download", values.limits.rate_limit, "Per second, for example 5M. Empty for none. Counts from the next download.", short=True) }}
+  {{ fields.text("retries", "Attempts before a download fails for good", values.limits.retries, type="number", min=1) }}
+  {{ fields.text("retry_backoff", "Seconds before the second attempt", values.limits.retry_backoff, "Doubles for each one after that.", type="number", min=0) }}
+  <div class="field">{{ fields.check("pause_downloads", "Start no new download while a file is put together", values.limits.pause_downloads_during_postprocess) }}</div>
+
+  <h2 class="group">Schedule</h2>
+  <p class="hint">Times are in {{ values.schedule.timezone }}. A window that ends before it starts runs past midnight.</p>
+  {% for which, label in (("download", "Download"), ("move", "Move finished files to the library")) %}
+  <fieldset data-which="{{ which }}">
+    <legend>{{ label }}</legend>
+    <p class="hint">Without any time window, at any time.</p>
+    <div class="windows">{% for row in values.schedule[which] %}{{ window(which, loop.index0, row) }}{% endfor %}</div>
+    <template>{{ window(which, "NUMBER", {"from": "", "to": ""}) }}</template>
+    <button type="button" class="add">Add time window</button>
+  </fieldset>
+  {% endfor %}
+
+  <h2 class="group">Disk space</h2>
+  {{ fields.text("min_free_incomplete", "Keep free where files are downloaded", values.disk.min_free_incomplete, "For example 20G.", short=True) }}
+  {{ fields.text("min_free_complete", "Keep free in the library", values.disk.min_free_complete, short=True) }}
+  <div class="field">
+    <label for="on_low_space">When there is less</label>
+    <select id="on_low_space" name="on_low_space">
+      <option value="fail">Fail the download</option>
+      <option value="pause"{% if values.disk.on_low_space == "pause" %} selected{% endif %}>Pause the queue</option>
+    </select>
+  </div>
+
+  <h2 class="group">History</h2>
+  {{ fields.text("keep_jobs", "Finished jobs to keep", values.history.keep_jobs, type="number", min=1) }}
+  <button class="main">Save</button>
+</form>
+<script>
+document.querySelectorAll('fieldset[data-which]').forEach((group) => {
+  const windows = group.querySelector('.windows')
+  const template = group.querySelector('template')
+  let number = windows.children.length
+
+  group.querySelector('.add').addEventListener('click', () => {
+    windows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('NUMBER', number))
+    number += 1
+    windows.lastElementChild.querySelector('input[type=time]').focus()
+  })
+  windows.addEventListener('click', (event) => {
+    if (!event.target.matches('.remove')) return
+    event.target.closest('.window').remove()
+    group.querySelector('.add').focus()
+  })
+})
+</script>
+{% endblock %}

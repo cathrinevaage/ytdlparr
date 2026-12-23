@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block width %}wide{% endblock %}
+{% block main %}
+<h1>History</h1>
+{% for job in jobs %}
+<section class="panel">
+  <div class="row">
+    <h2>{{ job.name }}</h2>
+    {% if job.state == "failed" %}
+    <form method="post" action="{{ url_for('web.retry', job_id=job.id) }}"><button aria-label="Retry {{ job.name }}">Retry</button></form>
+    {% endif %}
+  </div>
+  <p class="hint">{{ job.finished|moment }}{% if job.bytes_total %} · {{ job.bytes_total|size }}{% endif %}{% if job.started %} · took {{ (job.finished - job.started)|duration }}{% endif %}</p>
+  {% if job.state == "failed" %}
+  <p class="bad">Failed: {{ job.fail_message }}</p>
+  {% else %}
+  <p class="good">Completed</p>
+  <p class="hint">{{ job.storage }}</p>
+  {% endif %}
+</section>
+{% else %}
+<p>Nothing has finished yet.</p>
+{% endfor %}
+{% endblock %}

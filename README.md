@@ -169,6 +169,9 @@ because writing to spinning disks is the noisy part. A job finished at
 03:00 waits until the window opens; Sonarr sees it as queued, the same
 as during a long SAB unpack.
 
+A window that ends before it starts runs past midnight, and belongs to
+the day it starts on.
+
 Jobs Sonarr sends with priority Force ignore the windows and a paused
 queue.
 
@@ -195,7 +198,14 @@ to refresh, and the indexer never touches a secret.
 
 `http://<host>:9120` asks you to create an account on the first visit.
 Do that right after installing: until then, whoever gets there first can.
-So far it has the notification settings.
+It has:
+
+- **Queue**: what each job is doing or waiting for, with pause and cancel.
+- **History**: what finished, with the full error and a retry for what
+  failed. Jobs stay here after Sonarr has cleared them from its own.
+- **Settings**: downloads at once, speed limit, attempts, the download and
+  move windows, disk space and history.
+- **Notifications**.
 
 What you save there goes in `settings.json` beside the config file, takes
 effect at once, and wins over both the config file and the environment.
@@ -216,7 +226,7 @@ YTDLPARR_SCHEDULE_TIMEZONE=Europe/Berlin     # otherwise $TZ, otherwise UTC
 ```
 
 Tables and lists of tables - `categories`, `cookies`, the `schedule`
-windows - are file-only. Unknown names are ignored rather than
+windows - cannot be set from the environment. Unknown names are ignored rather than
 creating a setting nothing reads.
 
 ## Setup

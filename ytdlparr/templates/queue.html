@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Queue{% endblock %}
+{% block width %}wide{% endblock %}
+{% block main %}
+<h1>Queue</h1>
+<div id="rows">{% include "queue_rows.html" %}</div>
+<script>
+const rows = document.getElementById('rows')
+
+const refresh = async () => {
+  if (document.hidden) return
+
+  const answer = await fetch('?rows', { cache: 'no-store' })
+
+  // Logged out: the answer is the login page.
+  if (answer.redirected) {
+    location.reload()
+    return
+  }
+
+  if (!answer.ok) return
+
+  const focused = document.activeElement?.id
+  rows.innerHTML = await answer.text()
+  if (focused) document.getElementById(focused)?.focus()
+}
+
+setInterval(() => (refresh().catch(() => {})), 2000)
+rows.addEventListener('submit', (event) => {
+  const question = event.target.dataset.confirm
+  if (question && !confirm(question)) event.preventDefault()
+})
+</script>
+{% endblock %}

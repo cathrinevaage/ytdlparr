@@ -50,6 +50,15 @@ class WebTest(unittest.TestCase):
         self.client.post("/login", data=LOGIN)
         self.assertEqual(self.client.get(PAGE).status_code, 200)
 
+    def test_registering_again_while_logged_in_changes_nothing(self):
+        self.client.post("/register", data=ACCOUNT)
+        before = self.path.read_text()
+        answer = self.client.get("/register")
+        self.client.post("/register", data={**ACCOUNT, "username": "x"})
+
+        self.assertEqual((answer.status_code, answer.location), (302, "/queue"))
+        self.assertEqual(self.path.read_text(), before)
+
     def test_a_form_on_another_site_is_refused(self):
         self.client.post("/register", data=ACCOUNT)
         answer = self.client.post(NEW, data=FORM, headers={"Origin": "http://elsewhere"})

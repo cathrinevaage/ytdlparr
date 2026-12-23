@@ -27,21 +27,30 @@ class Worker:
         self.paused = False
         self.pause_reason = ""
         self.low_on_space = set()
-        self.threads = []
+        self.threads = {}
 
     # -- lifecycle -----------------------------------------------------
 
     def start(self):
         self.recover()
 
-        count = self.config["limits"]["max_concurrent"]
-        self.threads = [
-            threading.Thread(target=self.download_loop, name=f"download-{index}", daemon=True)
-            for index in range(count)
-        ] + [threading.Thread(target=self.move_loop, name="mover", daemon=True)]
+        self.fit_downloads()
+        self.start_thread("mover", self.move_loop)
 
-        for thread in self.threads:
-            thread.start()
+    def fit_downloads(self):
+        """As many download threads as the setting says. One too many
+        ends itself, after the job it has."""
+        for index in range(self.config["limits"]["max_concurrent"]):
+            self.start_thread(f"download-{index}", self.download_loop, index)
+
+    def start_thread(self, name, target, *arguments):
+        if name in self.threads and self.threads[name].is_alive():
+            return
+
+        self.threads[name] = threading.Thread(
+            target=target, args=arguments, name=name, daemon=True
+        )
+        self.threads[name].start()
 
     def stop(self):
         self.stopping.set()
@@ -143,8 +152,11 @@ class Worker:
 
         return None
 
-    def download_loop(self):
-        while not self.stopping.is_set():
+    def download_loop(self, index):
+        while (
+            not self.stopping.is_set()
+            and index < self.config["limits"]["max_concurrent"]
+        ):
             if not self.guarded(self.download_tick):
                 time.sleep(POLL_SECONDS)
 

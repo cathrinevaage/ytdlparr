@@ -47,6 +47,9 @@ class Job:
     work_dir: str = ""            # where it downloads, chosen on first use
     storage: str = ""             # the final path Sonarr imports from
     fail_message: str = ""
+    # Sonarr removes what it has dealt with from history. It is gone for
+    # Sonarr then, and stays in the web UI.
+    dismissed: bool = False
 
     def is_active(self):
         return self.state in ACTIVE
@@ -147,6 +150,12 @@ class JobStore:
             self._write()
 
             return job
+
+    def trim(self, keep_jobs):
+        with self.lock:
+            self.keep_jobs = keep_jobs
+            self._trim()
+            self._write()
 
     def _trim(self):
         """History retention: keep the newest N finished jobs. Active

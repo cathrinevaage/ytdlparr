@@ -58,13 +58,14 @@ class ApiTest(unittest.TestCase):
 
         self.assertIsNone(self.harness.store.get(job_id))
 
-    def test_history_delete_removes_a_finished_job(self):
+    def test_history_delete_hides_a_finished_job_from_the_client_only(self):
         job_id = self.harness.addfile()["nzo_ids"][0]
         self.harness.store.update(job_id, state=jobs.COMPLETED, finished=1)
 
         self.harness.api(mode="history", name="delete", value=job_id)
 
-        self.assertIsNone(self.harness.store.get(job_id))
+        self.assertEqual(self.harness.api(mode="history")["history"]["slots"], [])
+        self.assertIsNotNone(self.harness.store.get(job_id))
 
     def test_history_filters_by_category(self):
         a = self.harness.addfile(name="a", category="tv")["nzo_ids"][0]
