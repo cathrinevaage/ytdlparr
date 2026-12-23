@@ -15,7 +15,8 @@ FORM = {
     "apprise_user": "notify", "apprise_password": "secret", "tag": "ytdlparr",
     "on": ["job_failed"], "action": "save",
 }
-LOGIN = {"user": "me", "password": "pass", "repeated": "pass"}
+ACCOUNT = {"username": "me", "new-password": "pass", "confirm-password": "pass"}
+LOGIN = {"username": "me", "password": "pass"}
 PAGE = "/settings/notifications"
 NEW = f"{PAGE}/new"
 
@@ -28,7 +29,7 @@ class WebTest(unittest.TestCase):
         self.path = harness.settings.path
 
     def test_nothing_is_shown_or_saved_without_a_login(self):
-        self.client.post("/login", data=LOGIN)
+        self.client.post("/register", data=ACCOUNT)
         self.client.post("/logout")
 
         for answer in (self.client.get(PAGE), self.client.post(NEW, data=FORM)):
@@ -39,22 +40,24 @@ class WebTest(unittest.TestCase):
     def connections(self):
         return self.config["notifications"]["connections"]
 
-    def test_a_second_visitor_cannot_create_a_login(self):
-        self.client.post("/login", data=LOGIN)
+    def test_a_second_visitor_cannot_create_an_account(self):
+        self.client.post("/register", data=ACCOUNT)
         self.client.post("/logout")
-        self.client.post("/login", data={**LOGIN, "user": "x", "password": "x", "repeated": "x"})
+        self.client.post("/register", data={**ACCOUNT, "username": "x"})
+        self.assertEqual(self.client.get(PAGE).status_code, 302)
+        self.client.post("/login", data={**LOGIN, "password": "x"})
         self.assertEqual(self.client.get(PAGE).status_code, 302)
         self.client.post("/login", data=LOGIN)
         self.assertEqual(self.client.get(PAGE).status_code, 200)
 
     def test_a_form_on_another_site_is_refused(self):
-        self.client.post("/login", data=LOGIN)
+        self.client.post("/register", data=ACCOUNT)
         answer = self.client.post(NEW, data=FORM, headers={"Origin": "http://elsewhere"})
 
         self.assertEqual(answer.status_code, 403)
 
     def test_what_is_saved_is_used_at_once_and_after_a_restart(self):
-        self.client.post("/login", data=LOGIN)
+        self.client.post("/register", data=ACCOUNT)
         self.client.post(NEW, data=FORM)
         [connection] = self.connections()
         edit = f"{PAGE}/{connection['id']}"
@@ -71,7 +74,7 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.path.stat().st_mode & 0o077, 0)
 
     def test_a_test_uses_the_form_and_saves_nothing(self):
-        self.client.post("/login", data=LOGIN)
+        self.client.post("/register", data=ACCOUNT)
 
         with patch("ytdlparr.notify.urlopen") as urlopen:
             urlopen.return_value.__enter__.return_value.status = 200
@@ -85,7 +88,7 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.connections(), [])
 
     def test_an_event_goes_to_the_connections_that_have_it(self):
-        self.client.post("/login", data=LOGIN)
+        self.client.post("/register", data=ACCOUNT)
         self.client.post(NEW, data=FORM)
         # On the same server, so its password need not be typed again.
         self.client.post(NEW, data={

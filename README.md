@@ -193,13 +193,13 @@ to refresh, and the indexer never touches a secret.
 
 ### Web UI
 
-`http://<host>:9120` asks you to create a login on the first visit.
+`http://<host>:9120` asks you to create an account on the first visit.
 Do that right after installing: until then, whoever gets there first can.
 So far it has the notification settings.
 
 What you save there goes in `settings.json` beside the config file, takes
 effect at once, and wins over both the config file and the environment.
-To choose a new login, set `login` to `null` in that file and restart.
+To choose a new username or password, set `login` to `null` in that file and restart.
 Sonarr, Radarr and Prowlarr use the API key and not this login.
 
 ### Environment overrides

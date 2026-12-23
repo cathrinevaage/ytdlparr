@@ -1,24 +1,18 @@
 {% extends "base.html" %}
-{% block title %}{{ "Create login" if creating else "Log in" }}{% endblock %}
+{% block title %}Log in{% endblock %}
 {% block header %}{% endblock %}
 {% block main %}
-<h1>{{ "Create a login for " ~ name if creating else "Log in to " ~ name }}</h1>
+<h1>Log in to {{ name }}</h1>
 {% if problem %}<p class="note bad" role="alert">{{ problem }}</p>{% endif %}
-<form method="post">
+<form id="login" name="login" method="post" action="{{ url_for('web.login') }}">
   <div class="field">
-    <label for="user">Username</label>
-    <input id="user" name="user" autocomplete="username" required autofocus>
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" required autofocus>
   </div>
   <div class="field">
     <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if creating else 'current-password' }}" required>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
   </div>
-  {% if creating %}
-  <div class="field">
-    <label for="repeated">Password again</label>
-    <input id="repeated" name="repeated" type="password" autocomplete="new-password" required>
-  </div>
-  {% endif %}
-  <button class="main">{{ "Create login" if creating else "Log in" }}</button>
+  <button type="submit" class="main">Log in</button>
 </form>
 {% endblock %}

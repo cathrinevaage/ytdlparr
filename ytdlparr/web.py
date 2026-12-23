@@ -1,4 +1,4 @@
-"""The web UI: a login, created on the first visit, and the settings."""
+"""The web UI: an account, created on the first visit, and the settings."""
 
 import re
 import secrets
@@ -38,43 +38,59 @@ def register(app, settings, notifier):
         ):
             abort(403)
 
-        if request.endpoint == "web.login":
+        if settings.login is None:
+            page = "web.register"
+        elif session.get("login") != settings.login["id"]:
+            page = "web.login"
+        else:
+            page = None
+
+        if page is None or request.endpoint == page:
             return None
 
-        if not settings.login or session.get("login") != settings.login["id"]:
-            return redirect(url_for("web.login"))
+        return redirect(url_for(page))
 
-        return None
+    def enter():
+        session.clear()
+        session.permanent = True
+        session["login"] = settings.login["id"]
 
-    @pages.route("/login", methods=["GET", "POST"])
-    def login():
-        creating = settings.login is None
+        return redirect(url_for("web.notifications"))
+
+    # A page of its own, with its own field names: password managers then
+    # offer a new password, and not the ones they have.
+    @pages.route("/register", methods=["GET", "POST"])
+    def register():
         problem = None
 
         if request.method == "POST":
-            user = request.form.get("user", "").strip()
-            password = request.form.get("password", "")
+            username = request.form.get("username", "").strip()
+            password = request.form.get("new-password", "")
 
-            if not creating:
-                if not settings.is_login(user, password):
-                    problem = "Wrong username or password."
-            elif not user or not password:
+            if not username or not password:
                 problem = "Choose a username and a password."
-            elif password != request.form.get("repeated"):
+            elif password != request.form.get("confirm-password"):
                 problem = "The passwords are not the same."
-            elif not settings.create_login(user, password):
-                problem = "A login was just created. Log in with it."
+            elif not settings.create_login(username, password):
+                return redirect(url_for("web.login"))
+            else:
+                return enter()
 
-            if problem is None:
-                session.clear()
-                session.permanent = True
-                session["login"] = settings.login["id"]
+        return render_template("register.html", problem=problem)
 
-                return redirect(url_for("web.notifications"))
+    @pages.route("/login", methods=["GET", "POST"])
+    def login():
+        problem = None
 
-        return render_template(
-            "login.html", creating=settings.login is None, problem=problem
-        )
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+
+            if settings.is_login(username, request.form.get("password", "")):
+                return enter()
+
+            problem = "Wrong username or password."
+
+        return render_template("login.html", problem=problem)
 
     @pages.post("/logout")
     def logout():

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block header %}{% endblock %}
+{% block main %}
+<h1>Create your {{ name }} account</h1>
+{% if problem %}<p class="note bad" role="alert">{{ problem }}</p>{% endif %}
+<form id="register" name="register" method="post" action="{{ url_for('web.register') }}">
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" required autofocus>
+  </div>
+  <div class="field">
+    <label for="new-password">New password</label>
+    <input id="new-password" name="new-password" type="password" autocomplete="new-password" required>
+  </div>
+  <div class="field">
+    <label for="confirm-password">Confirm new password</label>
+    <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required>
+  </div>
+  <button type="submit" class="main">Create account</button>
+</form>
+{% endblock %}
